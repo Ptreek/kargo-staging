@@ -1,0 +1,426 @@
+/* Dashboard components — Nile Signal tokens from shared.css.
+   Loaded after shared.css on caffe/merchant/admin pages. */
+/* #shell only wraps the header markup; display:contents removes its
+   box so the sticky header can travel the full page height instead
+   of being trapped inside the short wrapper and scrolling away. */
+#shell{display:contents}
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  gap:12px;flex-wrap:wrap;min-height:64px;padding:9px 24px;background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(14px) saturate(1.35);
+  backdrop-filter:blur(14px) saturate(1.35);border-bottom:1px solid var(--glass-border)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .top{background:var(--surface)}
+}
+.top .who{color:var(--muted);font-size:13px;margin-inline-start:14px}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.top .btn{padding:8px 13px}
+.top .theme-toggle{padding:8px 14px}
+main{max-width:1150px;margin:auto;padding:26px 20px 60px}
+h2{font-size:19px;margin:30px 0 14px;display:flex;align-items:center;gap:10px}
+h2 i{color:var(--accent-strong)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+/* KPI cards are frosted glass over the aurora; panels (tables/forms)
+   and product cards stay solid so dense data stays easy to read. */
+.kpi{background:var(--glass);border:1px solid var(--glass-border);
+  border-radius:var(--radius);padding:18px;box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:blur(12px) saturate(1.35);
+  backdrop-filter:blur(12px) saturate(1.35)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .kpi{background:var(--surface)}
+}
+.panel,.pc{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.kpi small{color:var(--muted);font-size:12.5px;font-weight:600}
+.kpi b{display:block;font-size:26px;margin-top:4px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pc h3{font-size:16px}.pc .s{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.pc .pr{font-size:20px;font-weight:800;color:var(--accent-strong)}
+.pc .m{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.q{display:flex;align-items:center;gap:8px}
+.q button{width:30px;height:30px;border-radius:9px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--text);cursor:pointer;font-size:16px}
+.q button:hover{border-color:var(--accent)}
+.cart{position:sticky;bottom:14px;margin-top:18px;display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--accent);
+  border-radius:var(--radius);box-shadow:var(--glass-shadow);
+  background:var(--glass-strong);
+  -webkit-backdrop-filter:blur(12px) saturate(1.35);
+  backdrop-filter:blur(12px) saturate(1.35)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .cart{background:var(--surface)}
+}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:start;padding:11px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--muted);font-weight:700;font-size:12.5px;background:var(--surface-2)}
+tbody tr:hover{background:var(--surface-2)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;
+  font-size:12px;font-weight:700;border:1px solid transparent;background:var(--surface-2);color:var(--muted)}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.pill.New{color:var(--warn-text);background:var(--warn-soft)}
+.pill.Preparing{color:var(--accent-strong);background:var(--accent-soft)}
+.pill.Shipped{color:var(--blue-text);background:var(--blue-soft)}
+.pill.Delivered{color:var(--ok-text);background:var(--ok-soft)}
+.pill.Cancelled{color:var(--danger-text);background:var(--danger-soft)}
+.pill.bad{color:var(--danger-text);background:var(--danger-soft)}
+.pill.warn{color:var(--warn-text);background:var(--warn-soft)}
+.pill.ok{color:var(--ok-text);background:var(--ok-soft)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+.form label{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+input,select{width:100%;padding:10px 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  font:400 14px var(--font)}
+.panel input,.panel select{background:var(--bg)}
+input:focus,select:focus{outline:none;border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft)}
+.sm{padding:6px 12px;font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:26px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:9;
+  background:var(--glass-strong);color:var(--text);border:1px solid var(--accent);
+  -webkit-backdrop-filter:blur(12px) saturate(1.35);
+  backdrop-filter:blur(12px) saturate(1.35);
+  padding:11px 18px;border-radius:12px;font-size:14px;display:none;box-shadow:var(--glass-shadow);
+  max-width:min(92vw,520px);text-align:center}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #toast{background:var(--surface)}
+}
+.cols{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:980px){.cols.two{grid-template-columns:1.4fr 1fr}}
+.chartbox{position:relative;height:260px;padding-top:6px}
+.chartbox canvas{max-width:100%}
+.chart-note{position:absolute;inset-inline:0;top:42%;text-align:center;padding:0 18px;pointer-events:none}
+.panel .chartbox .chart-note{margin:0}
+.up{color:var(--ok-text)}.down{color:var(--danger-text)}
+.hint{color:var(--muted);font-size:13px;margin:-6px 0 12px;line-height:1.8}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.head h2{margin:30px 0 14px}
+h2.head{justify-content:space-between}
+.rc{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.rc b{display:block;margin-bottom:6px}
+.chip{display:inline-flex;gap:8px;align-items:center;margin:3px;padding:4px 10px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--border);font-size:12.5px}
+.chip button{background:none;border:0;color:var(--danger);cursor:pointer;font-size:14px}
+code{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:1px 6px}
+@media(max-width:640px){
+  main{padding:18px 12px 60px}
+  .top{padding:10px 12px}
+  .top .who{display:none}
+  .top .brand{font-size:18px!important}
+  .top-actions{gap:6px}
+  .top .btn{padding:7px 10px;font-size:13px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .kpi b{font-size:22px}
+  .kpi,.panel,.pc{padding:14px}
+  th,td{padding:9px 7px;font-size:13px}
+  .chartbox{height:220px}
+  h2{font-size:17px}
+}
+
+/* ---- Dashboard extras: toolbar, risk badges, sortable tables ---- */
+/* Search/filter toolbar above a table or grid:
+   <div class="toolbar"><input class="search" type="search">
+   <select>…</select><span class="spacer"></span><button class="btn sm">…</button></div> */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.toolbar .search{flex:1 1 220px;min-width:0}
+.toolbar input,.toolbar select{width:auto}
+.toolbar select{flex:0 1 200px}
+.toolbar .spacer{flex:1}
+.toolbar label{display:flex;align-items:center;gap:7px;font-size:13px;
+  color:var(--muted);font-weight:600}
+@media(max-width:640px){
+  .toolbar .search{flex-basis:100%}
+  .toolbar select{flex:1 1 140px}
+}
+
+/* Risk / status badges (text + colour, never colour alone).
+   .risk-bad|.risk-warn|.risk-ok|.risk-info, .badge-* aliases. */
+.risk,.badge-bad,.badge-warn,.badge-ok,.badge-info{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 11px;
+  border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;
+  border:1px solid transparent;background:var(--surface-2);color:var(--muted)}
+.risk::before,.badge-bad::before,.badge-warn::before,.badge-ok::before,
+.badge-info::before{content:"";width:7px;height:7px;border-radius:50%;
+  background:currentColor;flex:none}
+.risk-bad,.badge-bad{color:var(--danger-text);background:var(--danger-soft)}
+.risk-warn,.badge-warn{color:var(--warn-text);background:var(--warn-soft)}
+.risk-ok,.badge-ok{color:var(--ok-text);background:var(--ok-soft)}
+.risk-info,.badge-info{color:var(--blue-text);background:var(--blue-soft)}
+
+/* Sortable table headers: add class="sortable" to <th> and toggle
+   aria-sort="ascending|descending" (or .sort-asc/.sort-desc) on click. */
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--accent-strong)}
+th.sortable::after{content:"↕";margin-inline-start:6px;color:var(--muted);
+  font-size:11px}
+th.sortable[aria-sort="ascending"]::after,th.sortable.sort-asc::after{
+  content:"↑";color:var(--accent-strong)}
+th.sortable[aria-sort="descending"]::after,th.sortable.sort-desc::after{
+  content:"↓";color:var(--accent-strong)}
+/* Sticky header inside a scrolling .tw wrapper. */
+.tw.sticky-head{max-height:70vh;overflow:auto}
+.tw.sticky-head thead th{position:sticky;top:0;z-index:1}
+/* Loading / error row states inside tables. */
+tr.sk-row td{padding:14px 10px}
+.empty-error{color:var(--danger-text)}
+
+/* Admin control center: inline action groups + compact in-table inputs. */
+.rowbtns{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+input.mini{width:110px;padding:7px 9px;font-size:13px}
+/* No opacity here: it stacked on muted text for ~2:1 contrast. Disabled
+   state is surface-2 + muted (shared.css), readable in both themes. */
+.btn:disabled,input:disabled,select:disabled,textarea:disabled{
+  opacity:1;background:var(--surface-2);color:var(--muted);
+  border-color:var(--border);cursor:not-allowed}
+
+@media print{
+  .toolbar,.cart{display:none!important}
+  .tw{overflow:visible}
+  table{font-size:12.5px}
+  th{background:#fff!important;color:#5C7186}
+  th,td{border-bottom:1px solid #DCE5EE;white-space:normal}
+  .pill,.risk{border:1px solid #DCE5EE;background:#fff!important}
+}
+
+/* ---- Reliability & polish round ---- */
+.q button{width:44px;height:44px;border-color:var(--border-strong)}
+.chip button{min-width:32px;min-height:32px}
+input,select,textarea{font-size:16px;min-height:44px;border-color:var(--border-strong)}
+textarea{width:100%;padding:11px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:400 16px var(--font)}
+input.mini{font-size:16px;min-height:44px;width:120px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-strong)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px;box-shadow:0 0 0 4px var(--accent-soft)}
+.tw{max-width:100%;overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:var(--muted) transparent;padding-bottom:4px}
+.tw.sticky-head{max-height:min(70dvh,640px)}
+.tw.sticky-head thead th{box-shadow:inset 0 -1px 0 var(--border)}
+tbody tr:focus-within{background:var(--surface-2)}
+.kpi b,.pc h3,h2{overflow-wrap:anywhere}
+.pc .m{flex-wrap:wrap;gap:10px}
+.empty{border:1px dashed var(--border-strong);border-radius:var(--radius)}
+.empty-error{background:var(--danger-soft);border:1px solid var(--danger);border-radius:var(--radius);padding:18px}
+#toast{z-index:60;bottom:calc(22px + env(safe-area-inset-bottom));width:max-content}
+.cart{bottom:calc(14px + env(safe-area-inset-bottom))}
+main:has(.cart){padding-bottom:130px}
+@media(max-width:640px){
+  .top{position:static}
+  .top .btn{padding:10px 12px;font-size:14px;min-height:44px}
+  .sm{min-height:44px;padding:10px 14px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+  .pgrid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+  .kpi{-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2)}
+}
+@media(max-width:380px){.top .brand{font-size:0!important}.top .brand .logo{width:40px;height:40px}}
+
+.secnav{position:sticky;top:64px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin-bottom:6px;scrollbar-width:none}
+.secnav::-webkit-scrollbar{display:none}
+.secnav a{flex:0 0 auto;padding:9px 14px;border:1px solid var(--border);border-radius:99px;background:var(--glass);color:var(--text);font-size:13.5px;font-weight:700;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.secnav a:hover{border-color:var(--accent);color:var(--accent-strong)}
+h2[id]{scroll-margin-top:130px}
+@media(max-width:640px){.secnav{top:58px}}
+
+/* ---- Layout tidy pass (agency design/UX lenses) ----
+   One spacing rhythm, clearer hierarchy, aligned surfaces.
+   Nile Signal tokens only; light/dark and glass unchanged. */
+main{max-width:1180px;padding:28px 24px 72px}
+main>*+h2{margin-top:40px}
+h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:0 0 16px;
+  padding-inline-start:12px;border-inline-start:4px solid var(--accent);
+  line-height:1.35}
+h2.head{padding-inline-start:12px}
+.head h2{margin:0}
+.kpis{gap:16px;margin-bottom:4px}
+.kpi{padding:20px;display:flex;flex-direction:column;justify-content:center;min-height:104px}
+.kpi small{text-transform:none;letter-spacing:.01em}
+.kpi b{font-size:28px;line-height:1.2}
+.panel,.pc{padding:20px}
+.panel>b:first-child,.panel>h3:first-child{display:block;font-size:15.5px;
+  font-weight:800;margin-bottom:14px}
+.cols{gap:20px}
+.pgrid{gap:16px}
+.pc{display:flex;flex-direction:column}
+.pc .m{margin-top:auto;padding-top:14px}
+.toolbar{margin:0 0 16px;padding:14px 16px}
+.panel.toolbar{padding:14px 16px}
+th{padding:12px 12px;letter-spacing:.01em}
+td{padding:12px}
+tbody tr:last-child td{border-bottom:0}
+.form{gap:14px}
+.hint{margin:0 0 14px}
+.secnav{padding:12px 2px;margin-bottom:10px;gap:10px}
+.secnav a{padding:10px 16px}
+details.panel summary{cursor:pointer;font-weight:800;min-height:44px;
+  display:flex;align-items:center}
+@media(max-width:640px){
+  main{padding:20px 14px 64px}
+  main>*+h2{margin-top:32px}
+  h2{font-size:18px;margin-bottom:12px}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:12px}
+  .kpi{min-height:92px;padding:16px}
+  .kpi b{font-size:23px}
+  .panel,.pc{padding:16px}
+  .cols{gap:14px}
+  .toolbar{padding:12px}
+  .head{gap:12px}
+  .head .btn{flex:none}
+}
+@media(max-width:380px){.kpis{grid-template-columns:1fr 1fr}}
+
+/* KafeKufe-inspired dashboard polish, Nile Signal palette */
+.kpi,.panel,.pc{border-radius:20px}
+.kpi{padding:20px;box-shadow:var(--shadow)}
+.panel{padding:24px}
+.chip,.pill{border-radius:999px;font-weight:700}
+.secnav a,.secnav button{border-radius:999px}
+.toolbar{gap:12px}
+.chartbox{border-radius:20px;padding:20px}
+
+/* Dashboard look (reference patterns only): bold KPI cards, pill
+   section nav, soft-shadow rounded panels, pill buttons — Nile Signal. */
+.top{box-shadow:0 6px 24px rgba(11,31,58,.08)}
+main{max-width:1220px}
+h2{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.secnav{background:var(--glass-strong);border:1px solid var(--glass-border);
+  border-radius:999px;padding:6px;box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+.secnav a,.secnav button{padding:8px 16px;font-weight:700;color:var(--muted);
+  text-decoration:none;white-space:nowrap}
+.secnav a:hover,.secnav button:hover{color:var(--accent-strong);background:var(--accent-soft)}
+.kpi{position:relative;overflow:hidden;border-radius:22px;padding:22px}
+.kpi::before{content:"";position:absolute;inset-inline:0;top:0;height:5px;
+  background:linear-gradient(90deg,var(--accent),var(--chart-2,var(--accent)))}
+.kpi small{font-size:13px}
+.kpi b{font-size:32px;font-weight:800}
+.panel,.pc{border-radius:22px;box-shadow:0 10px 30px rgba(11,31,58,.07)}
+.panel>b:first-child,.panel>h3:first-child{font-size:17px;font-weight:800}
+.btn{border-radius:999px;font-weight:700}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-strong));
+  border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(8,145,178,.28)}
+table th{text-transform:none;font-size:13px}
+tbody tr:nth-child(even){background:var(--surface-2)}
+.pill{padding:4px 12px}
+input,select,textarea{border-radius:14px}
+.chartbox{background:var(--surface-2);border:1px solid var(--border)}
+@media(max-width:640px){h2{font-size:19px}.kpi b{font-size:25px}.secnav{border-radius:20px}}
+
+/* Dashboard sidebar — sidebar.js. Gmail-style: light clean rail,
+   full height under the top bar, hamburger (3 lines) at the very
+   top toggles the rail, icon+label rows, gray pill active item.
+   No brand header/logo in the sidebar. Exact dimensions: rail
+   248px open / 72px collapsed; 44px rows; 24px icons whose centre
+   (36px) lines up with the hamburger in both states; labels are
+   display:none when collapsed so icons stay truly centred.
+   Theme tokens keep it Nile Signal in light and dark. */
+html,body{overflow-x:clip}
+main{width:100%;max-width:none;margin:0;padding:0}
+.dashlayout{display:flex;gap:0;align-items:stretch}
+.dashside{position:sticky;top:64px;height:calc(100dvh - 64px);
+  width:248px;flex:none;display:flex;flex-direction:column;
+  box-sizing:border-box;overflow:visible;min-width:0;color:var(--text);
+  background:var(--surface-2);
+  border-inline-end:1px solid var(--border);
+  padding:12px 0 16px;
+  transition:width .32s cubic-bezier(.22,.9,.28,1)}
+.dashlayout.collapsed .dashside{width:72px}
+.dashcontent{flex:1;min-width:0;max-width:none;
+  padding:24px clamp(16px,2.5vw,32px) 64px}
+.sideburger{display:grid;place-items:center;width:44px;height:44px;
+  flex:none;margin-inline-start:14px;padding:0;border:0;
+  border-radius:999px;background:transparent;color:var(--muted);
+  font-size:18px;cursor:pointer;
+  transition:background .15s ease,color .15s ease}
+.sideburger:hover{background:var(--border);color:var(--text)}
+.sidegroup{padding:16px 24px 6px;font-size:12.5px;font-weight:700;
+  letter-spacing:.02em;color:var(--muted);white-space:nowrap;overflow:hidden}
+.sidenav{display:grid;align-content:start;gap:2px;padding:4px 12px;
+  overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.sidenav::-webkit-scrollbar{width:6px}
+.sidenav::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.sidelink{position:relative;display:flex;align-items:center;gap:14px;
+  box-sizing:border-box;min-width:0;height:44px;padding:0 12px;
+  border-radius:999px;color:var(--text);text-decoration:none;
+  font-weight:500;font-size:15px;
+  transition:background .15s ease,color .15s ease}
+.sideicon{display:grid;place-items:center;width:24px;height:24px;flex:none;
+  color:var(--muted);font-size:16px;transition:color .15s ease}
+.sidelabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidelink:hover{background:var(--border);color:var(--text)}
+.sidelink:hover .sideicon{color:var(--text)}
+.sidelink.active{background:var(--accent-soft);color:var(--accent-strong);font-weight:700}
+.sidelink.active .sideicon{color:var(--accent-strong)}
+.sidelink:focus-visible,.sideburger:focus-visible,.sidetoggle:focus-visible{
+  outline:2px solid var(--accent);outline-offset:-2px}
+.sidetoggle{display:none}
+.sidebackdrop{display:none}
+.dashpane{min-width:0;max-width:100%}
+.dashpane[hidden]{display:none}
+.dashpane>h2:first-child,.dashpane>section>h2:first-child{margin-top:2px}
+.dashcontent .panel,.dashcontent .kpi,.dashcontent .pc{min-width:0}
+.dashcontent img,.dashcontent canvas{max-width:100%}
+.dashcontent .kpis{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.dashcontent .pgrid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+.dashlayout.collapsed .sidegroup,.dashlayout.collapsed .sidelabel{display:none}
+.dashlayout.collapsed .sidelink{justify-content:center;padding:0}
+.dashlayout.collapsed .sidelink::after{content:attr(title);
+  position:absolute;inset-inline-start:calc(100% + 14px);top:50%;
+  transform:translateY(-50%) scale(.96);z-index:9;pointer-events:none;
+  background:var(--text);color:var(--bg);font-size:12.5px;font-weight:700;
+  padding:6px 11px;border-radius:9px;white-space:nowrap;opacity:0;
+  transition:opacity .18s ease,transform .18s ease}
+.dashlayout.collapsed .sidelink:hover::after,
+.dashlayout.collapsed .sidelink:focus-visible::after{
+  opacity:1;transform:translateY(-50%) scale(1)}
+@media(max-width:1100px){
+  .dashside{width:224px}
+  .dashlayout.collapsed .dashside{width:72px}
+}
+@media(max-width:900px){
+  .dashlayout{flex-direction:column;gap:0}
+  .dashside,.dashlayout.collapsed .dashside{position:static;height:auto;
+    width:100%;border:0;border-bottom:1px solid var(--border);
+    overflow:hidden;padding:0}
+  .dashcontent{width:100%;padding:16px 12px 56px}
+  .sideburger,.sidegroup{display:none}
+  .sidetoggle{display:flex;align-items:center;gap:12px;width:100%;
+    padding:12px 16px;border:0;background:transparent;color:var(--text);
+    font:700 15px var(--font);cursor:pointer;min-height:52px;text-align:start}
+  .sidetoggle .sidecurrent{flex:1;min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .sidetoggle .sidechev{color:var(--muted);font-size:13px;
+    transition:transform .25s ease}
+  .dashside.open .sidechev{transform:rotate(180deg)}
+  .sidenav{display:none;overflow:visible}
+  .dashside.open .sidenav{display:grid;padding:4px 10px 12px}
+  .dashlayout.collapsed .sidelabel{display:block}
+  .dashlayout.collapsed .sidelink{justify-content:flex-start;padding:0 12px}
+  .dashlayout.collapsed .sidelink::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .dashside,.sidelink,.sideicon,.sideburger{transition:none}
+}
+@media print{.dashside{display:none}}
+
+/* ---- Brand DNA in dashboards: one-number KPI cards + mascot empties ---- */
+/* Every KPI is a one-number card: wave scallop on top, one big tabular
+   number, small label. Same signature as the landing number card. */
+.kpi{position:relative;overflow:hidden;padding-top:22px}
+.kpi::before{content:"";position:absolute;inset:0 0 auto;height:7px;
+  background:radial-gradient(circle at 8px 0,var(--accent) 7px,transparent 7.6px) 0 0/22px 7px repeat-x}
+.kpi small{display:block;font-weight:700}
+.kpi b{font-family:var(--font-display);font-weight:900;font-size:32px;line-height:1.2;
+  color:var(--accent-strong);font-variant-numeric:tabular-nums}
+/* Empty states carry the octopus, so "nothing here yet" still looks
+   like kargo. Text stays the message; the mascot sits above it. */
+.empty{background-image:url("octopus.svg");background-repeat:no-repeat;
+  background-position:center 16px;background-size:58px auto;
+  padding:92px 26px 26px;font-weight:600}
+td.empty{padding:92px 18px 24px}
+.notify-empty{background:url("octopus.svg") center 10px/46px auto no-repeat;
+  padding:70px 8px 14px;font-weight:600}
+@media(max-width:640px){
+  .kpi b{font-size:27px}
+  .empty{background-size:48px auto;padding-top:80px}
+}
+@media print{.empty,.notify-empty{background-image:none;padding:18px}}
+
+:root[data-theme="dark"] .empty{background-image:url("octopus-dark.svg")}
+:root[data-theme="dark"] .notify-empty{background-image:url("octopus-dark.svg")}

@@ -1,0 +1,567 @@
+// Shared helpers for the dashboards. Load after kargo.js.
+const $=id=>document.getElementById(id);
+let L='ar';try{const q=typeof location!=='undefined'?new URLSearchParams(location.search).get('lang'):null;L=(q==='ar'||q==='en')?q:(localStorage.getItem('kargo_lang')||'ar');if(L!=='ar'&&L!=='en')L='ar'}catch(e){L='ar'}
+function i18n(D,after){const t=k=>(D[L]&&D[L][k])||k;
+ const apply=()=>{document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(e=>{const v=D[L]&&D[L][e.dataset.i];if(v!=null)e.textContent=v});
+  $('langTxt').textContent=L==='ar'?'English':'العربية';after&&after()};
+ $('lang').onclick=()=>{L=L==='ar'?'en':'ar';try{localStorage.setItem('kargo_lang',L)}catch(e){}apply()};
+ apply();return t}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+const egp=n=>Number(n||0).toLocaleString(L==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2});
+const money=n=>egp(n)+(L==='ar'?' ج.م':' EGP');
+function toast(m,bad){const e=$('toast');e.textContent=m;e.setAttribute('role',bad?'alert':'status');e.setAttribute('aria-live',bad?'assertive':'polite');e.style.borderColor=bad?'var(--danger)':'var(--accent)';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',bad?8000:3200)}
+const NEXT={New:'Preparing',Preparing:'Shipped',Shipped:'Delivered'};
+function row(tb,cells){const tr=el('tr');cells.forEach(c=>{const td=el('td');if(c instanceof Node)td.appendChild(c);else td.textContent=c;tr.appendChild(td)});tb.appendChild(tr);return tr}
+const SHELL=(sub)=>`<header class="top"><div style="display:flex;align-items:center"><a href="index.html" class="brand" style="font-size:19px"><span class="logo"><img src="logo.svg" alt=""></span>Kargo</a><span class="who" id="who"></span></div><div class="top-actions"><span data-theme-toggle></span><button class="btn" id="lang" type="button"><i class="fa-solid fa-globe" aria-hidden="true"></i> <span id="langTxt"></span></button></div></header>`;
+
+// Charts read Nile Signal tokens at draw time and redraw on theme change,
+// so bars/lines/grid/labels always match the active light/dark mode.
+// `color` is a token name ('accent', 'ok', 'blue', ...); legacy hex
+// values from older call sites are mapped to the nearest token.
+const CHART_TOKEN={accent:'chart',ok:'ok',blue:'chart-2',warn:'warn',danger:'danger',
+ '#38bdf8':'chart','#10b981':'ok','#a78bfa':'chart-2'};
+const chartRegistry={};
+function chartColor(color){
+ const name=CHART_TOKEN[color]||color||'chart';
+ const v=window.KARGO_THEME?KARGO_THEME.token(name):'';
+ return v||'#0891B2'}
+// Shared chart styling (agency data-viz lens): honest zero baseline,
+// gradient fill, rounded bars, quiet grid, rich tooltip, RTL-aware,
+// reduced-motion respected, empty/thin data stated honestly.
+function kargoChartDefaults(){
+ const tok=n=>window.KARGO_THEME?KARGO_THEME.token(n):'';
+ Chart.defaults.color=tok('muted')||'#5C7186';
+ Chart.defaults.font.family='"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif';
+ Chart.defaults.font.size=12;
+ return tok}
+function kargoGradient(ctx,area,color,top,bottom){
+ if(!area)return color+top;
+ const g=ctx.createLinearGradient(0,area.top,0,area.bottom);
+ g.addColorStop(0,color+top);g.addColorStop(1,color+bottom);return g}
+function kargoChartOptions(tok,extra){
+ const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const surface=tok('surface')||'#fff',text=tok('text')||'#12212F',muted=tok('muted')||'#5C7186';
+ const o={responsive:true,maintainAspectRatio:false,
+  animation:reduced?false:{duration:650,easing:'easeOutQuart'},
+  interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:false},
+   tooltip:{rtl:L==='ar',backgroundColor:surface,titleColor:text,bodyColor:text,
+    borderColor:tok('border')||'#DCE5EE',borderWidth:1,padding:12,cornerRadius:10,
+    titleFont:{weight:'700',size:13},bodyFont:{size:12.5},boxPadding:6,usePointStyle:true,
+    callbacks:{label:c=>' '+(c.dataset.label?c.dataset.label+': ':'')+
+     Number(c.parsed.y).toLocaleString(L==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2})}}},
+  scales:{x:{grid:{display:false},border:{color:tok('chart-grid')},
+    ticks:{color:muted,maxRotation:0,autoSkip:true,maxTicksLimit:window.innerWidth<640?6:12,
+     callback:function(v){const l=this.getLabelForValue(v);return String(l).length>14?String(l).slice(0,13)+'…':l}}},
+   y:{beginAtZero:true,border:{display:false},
+    grid:{color:tok('chart-grid'),lineWidth:1},ticks:{color:muted,maxTicksLimit:6,padding:8,
+     callback:v=>Number(v).toLocaleString(L==='ar'?'ar-EG':'en-EG',{notation:'compact',maximumFractionDigits:1})}}}};
+ return Object.assign(o,extra||{})}
+window.kargoChartOptions=kargoChartOptions;window.kargoGradient=kargoGradient;
+window.kargoChartDefaults=kargoChartDefaults;
+function chart(id,type,labels,data,label,color){
+ chartRegistry[id]=[id,type,labels,data,label,color];
+ const c=$(id);if(!c)return;
+ const nums=(data||[]).map(Number).filter(isFinite);
+ c.setAttribute('role','img');
+ c.setAttribute('aria-label',(label||id)+(nums.length?': '+(L==='ar'?'الأخير ':'latest ')+nums[nums.length-1]+(L==='ar'?'، الأعلى ':' , max ')+Math.max(...nums):''));
+ const box=c.closest('.chartbox')||c.parentElement;
+ const note=(cls,txt)=>{if(!box)return;let n=box.querySelector('.chart-note');
+  if(!txt){if(n)n.remove();return}
+  if(!n){n=el('div','hint chart-note');box.appendChild(n)}n.textContent=txt};
+ if(!nums.length||nums.every(v=>v===0)){
+  if(c._c){c._c.destroy();c._c=null}
+  note('empty',L==='ar'?'لا توجد بيانات لعرضها بعد — الشارت هيظهر لما تتسجل حركة.':'No data to show yet — the chart appears once activity is recorded.');
+  return}
+ note('thin',nums.length<3?(L==='ar'?'بيانات قليلة لسه، اقرا الشكل بحذر.':'Still thin data — read the shape with care.'):'');
+ if(!window.Chart){
+  if(box&&!box.querySelector('.chart-fallback'))box.appendChild(
+   el('div','hint chart-fallback',L==='ar'?'تعذر تحميل الرسم البياني، الأرقام في الجداول لسه متاحة.':'Chart could not load; the numbers in the tables are still available.'));
+  return}if(c._c)c._c.destroy();
+ const tok=kargoChartDefaults();
+ const main=chartColor(color);
+ const ds={label,data,borderColor:main,borderWidth:type==='line'?2.5:0,
+  borderRadius:type==='bar'?{topLeft:8,topRight:8}:0,borderSkipped:false,
+  maxBarThickness:44,categoryPercentage:.72,barPercentage:.82,
+  tension:.38,fill:type==='line',pointRadius:0,pointHoverRadius:5,
+  pointBackgroundColor:main,pointBorderColor:tok('surface')||'#fff',pointBorderWidth:2,
+  backgroundColor:cx=>kargoGradient(cx.chart.ctx,cx.chart.chartArea,main,
+   type==='line'?'4D':'E6',type==='line'?'05':'59'),
+  hoverBackgroundColor:main};
+ c._c=new Chart(c,{type,data:{labels,datasets:[ds]},options:kargoChartOptions(tok)})}
+document.addEventListener('kargo-theme-change',()=>{
+ Object.values(chartRegistry).forEach(args=>chart(...args))});
+// Day key in Africa/Cairo (business timezone), not UTC: orders at
+// 00:30 Cairo belong to that Cairo day, not yesterday UTC.
+const _dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',
+ year:'numeric',month:'2-digit',day:'2-digit'});
+function kargoDayKey(d){const dt=d instanceof Date?d:new Date(d);
+ return isNaN(dt)?'':_dayFmt.format(dt)}
+window.kargoDayKey=kargoDayKey;
+const cover=d=>d==null?'—':d<3?'bad':d<7?'warn':'ok';
+
+// ---- Subscription plan: single source of truth for pricing copy ----
+// Landing, login, and dashboards read price/trial/features from here so
+// the numbers never drift between pages. Features list only what the
+// system actually does today — no invented limits or accuracy claims.
+window.KARGO_PLAN={
+ name_ar:'',name_en:'',
+ price:null,trialPrice:null,currency:'EGP',period:'month',trialDays:null,proDays:null,
+ features_ar:[],features_en:[]};
+
+
+// Live plans: admin edits in subscription_plans must reflect outside
+// admin (landing, login, cafe, merchant) for logged-out visitors too.
+// Values are variable: whatever Youssef saves in admin is what shows.
+// No hardcoded price/trial and no localStorage copy — a stale static
+// or cached number must never mask a live edit. Every load reads the
+// active plans fresh (anon REST, no-store (no cache-bust param: PostgREST rejects unknown query params); signed-in
+// pages may use the Supabase client). Until the live rows arrive,
+// price/trialDays stay null and pages show neutral placeholders.
+// The trial row owns the starter period length AND its price
+// (e.g. 90 days for 600 EGP — paid, not free); the pro row owns the
+// price/name/features and its own duration (proDays) — pro duration
+// must never override the trial length.
+window.KARGO_PLANS_LIVE=false;
+try{localStorage.removeItem('kargo_plan_live')}catch(e){}
+function kargoApplyPlans(rows){
+ if(!Array.isArray(rows)||!rows.length)return false;
+ const pro=rows.find(r=>r.slug==='pro'),trial=rows.find(r=>r.slug==='trial');
+ if(!pro&&!trial)return false;
+ const P=window.KARGO_PLAN;
+ if(trial){
+  if(trial.trial_days!=null)P.trialDays=Number(trial.trial_days);
+  if(trial.price_egp!=null)P.trialPrice=Number(trial.price_egp);
+  if(trial.name_ar)P.trial_name_ar=trial.name_ar;
+  if(trial.name_en)P.trial_name_en=trial.name_en;
+  let tf=trial.features||[];
+  if(typeof tf==='string'){try{tf=JSON.parse(tf)}catch(e){tf=tf.split('\n').filter(Boolean)}}
+  if(Array.isArray(tf)&&tf.length)P.trial_features=tf}
+ if(pro){
+  if(pro.name_ar)P.name_ar=pro.name_ar;
+  if(pro.name_en)P.name_en=pro.name_en;
+  if(pro.price_egp!=null)P.price=Number(pro.price_egp);
+  if(pro.trial_days!=null)P.proDays=Number(pro.trial_days);
+  let f=pro.features||[];
+  if(typeof f==='string'){try{f=JSON.parse(f)}catch(e){f=f.split('\n').filter(Boolean)}}
+  if(Array.isArray(f)&&f.length){
+   const comm=f.find(x=>/^commission_pct\s*[:=]/i.test(String(x)));
+   if(comm){const m=String(comm).match(/([0-9.]+)/);if(m)P.commission_pct=Number(m[1])}
+   const shown=f.filter(x=>!/^commission_pct\s*[:=]/i.test(String(x)));
+   if(shown.length){const fixAr=x=>String(x).replace(/كل مزايا التجريبية/g,'كل مزايا خطة البداية').replace(/التجريبية/g,'خطة البداية');
+    const enMap={'كل مزايا خطة البداية':'All starter-plan features','توقع طلب ومخزون':'Order and stock forecasting','تقارير وتصدير CSV':'Reports and CSV export','تنبيهات تشغيل':'Operations alerts','لوحة كافيه/موزع كاملة':'Full cafe/supplier dashboard','طلبات ومتابعة مخزون':'Orders and stock tracking','تنبيهات نفاد':'Stockout alerts'};
+    P.features_ar=shown.map(fixAr);P.features_en=P.features_ar.map(x=>enMap[x]||x);P.features=P.features_ar}}}
+ window.KARGO_PLANS_LIVE=true;
+ document.dispatchEvent(new CustomEvent('kargo-plan-updated',{detail:P}));
+ return true}
+window.kargoApplyPlans=kargoApplyPlans;
+async function kargoLoadPlans(){
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://nsvrjmnhbwrnblzwfdlk.supabase.co');
+   const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_MUzynqnW0_u7sRisuRpolA_XisB0xJM');
+   const res=await fetch(url+'/rest/v1/subscription_plans?select=slug,name_ar,name_en,price_egp,trial_days,features,is_active&is_active=eq.true',
+    {cache:'no-store',headers:{apikey:key,Authorization:'Bearer '+key,'Cache-Control':'no-cache'}});
+   if(res.ok){const rows=await res.json();if(kargoApplyPlans(rows))return true}
+  }catch(e){}
+  try{
+   if(typeof sb!=='undefined'&&sb&&sb.from){
+    const r=await sb.from('subscription_plans')
+     .select('slug,name_ar,name_en,price_egp,trial_days,features,is_active')
+     .eq('is_active',true);
+    if(!r.error&&r.data&&r.data.length)return kargoApplyPlans(r.data)}
+  }catch(e){}
+  if(attempt===0)await new Promise(r=>setTimeout(r,800))}
+ try{document.dispatchEvent(new CustomEvent('kargo-plan-failed'))}catch(e){}return false}
+window.kargoLoadPlans=kargoLoadPlans;
+// Cold load on landing/login: fetch plans before first paint (ui.js is
+// a blocking head script) so specific dynamic values render once,
+// with no generic-to-numbers swap. Fallback stays async + no-number.
+(function(){try{
+ const path=location.pathname;
+ if(!/(^\/|index\.html|login\.html)$/.test(path))return;
+ const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://nsvrjmnhbwrnblzwfdlk.supabase.co');
+ const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_MUzynqnW0_u7sRisuRpolA_XisB0xJM');
+ const xhr=new XMLHttpRequest();
+ xhr.open('GET',url+'/rest/v1/subscription_plans?select=slug,name_ar,name_en,price_egp,trial_days,features,is_active&is_active=eq.true',false);
+ xhr.setRequestHeader('apikey',key);xhr.setRequestHeader('Authorization','Bearer '+key);
+ xhr.send();
+ if(xhr.status>=200&&xhr.status<300)kargoApplyPlans(JSON.parse(xhr.responseText));
+}catch(e){}})();
+if(!window.KARGO_PLANS_LIVE)kargoLoadPlans();
+document.addEventListener('DOMContentLoaded',()=>{if(!window.KARGO_PLANS_LIVE)kargoLoadPlans()});
+
+// Legal/pricing placeholders: ONE place to edit before launch.
+// entity/email stay clearly marked until Youssef supplies real values.
+window.KARGO_LEGAL={
+ entity_ar:'[يُحرَّر قبل الإطلاق: اسم الجهة القانونية]',
+ entity_en:'[EDIT BEFORE LAUNCH: legal entity name]',
+ email:'[بريد التواصل / contact email]',
+ pricing_ar:'مدة خطة البداية وسعرها الحاليان معروضان في صفحة الأسعار ويتحدثان من إعدادات الخطط.',
+ pricing_en:'The current starter-plan length and price are shown on the pricing page and update from plan settings.'};
+document.addEventListener('DOMContentLoaded',function(){
+ document.querySelectorAll('[data-legal]').forEach(function(el){
+  var k=el.getAttribute('data-legal');
+  if(window.KARGO_LEGAL[k])el.textContent=window.KARGO_LEGAL[k];});});
+
+// Escape text for safe interpolation into HTML strings.
+function kargoEsc(s){return String(s==null?'':s)
+ .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+ .replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+// kargoCsv(name, rows): download rows (array of arrays) as a CSV file.
+// UTF-8 BOM so Excel reads Arabic correctly; RFC-4180 quoting; string
+// cells starting with = + - @ are prefixed with ' so spreadsheets do
+// not execute them as formulas. Returns true when the download starts.
+function kargoCsv(name,rows){
+ const cell=v=>{
+  if(v==null)return '';
+  if(typeof v==='number')return String(v);
+  let s=String(v);
+  if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const body=(Array.isArray(rows)?rows:[])
+  .map(r=>(Array.isArray(r)?r:[r]).map(cell).join(',')).join('\r\n');
+ const blob=new Blob(['\uFEFF'+body],{type:'text/csv;charset=utf-8'});
+ const file=String(name||'kargo-export').replace(/[\\/:*?"<>|]/g,'-')
+  .replace(/\.csv$/i,'')+'.csv';
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=file;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ return true}
+
+// kargoPrint(title, lines): open a clean printable invoice/order sheet.
+// lines items are strings (paragraphs) or [label, value] pairs (rows);
+// {label, value} objects are accepted too. Everything is HTML-escaped.
+// If the popup is blocked, falls back to printing from a hidden iframe.
+// Returns true when a print dialog was triggered.
+function kargoPrint(title,lines){
+ const ar=L==='ar';
+ const rows=(Array.isArray(lines)?lines:[]).map(line=>{
+  if(Array.isArray(line))
+   return '<tr><th>'+kargoEsc(line[0])+'</th><td>'+kargoEsc(line[1])+'</td></tr>';
+  if(line&&typeof line==='object')
+   return '<tr><th>'+kargoEsc(line.label)+'</th><td>'+kargoEsc(line.value)+'</td></tr>';
+  return '<tr><td colspan="2" class="note">'+kargoEsc(line)+'</td></tr>'}).join('');
+ const date=new Date().toLocaleString(ar?'ar-EG':'en-EG',
+  {dateStyle:'medium',timeStyle:'short'});
+ const doc='<!DOCTYPE html><html lang="'+(ar?'ar':'en')+'" dir="'+(ar?'rtl':'ltr')+'"><head>'
+  +'<meta charset="UTF-8"><title>'+kargoEsc(title)+'</title><style>'
+  +'*{box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic",Cairo,system-ui,sans-serif;'
+  +'color:#12212F;margin:32px;line-height:1.7}'
+  +'.brand{font-weight:800;font-size:22px;color:#0E7490}'
+  +'h1{font-size:20px;margin:6px 0 2px}.date{color:#5C7186;font-size:13px;margin-bottom:20px}'
+  +'table{width:100%;border-collapse:collapse;font-size:15px}'
+  +'th,td{text-align:start;padding:9px 10px;border-bottom:1px solid #DCE5EE;vertical-align:top}'
+  +'th{color:#5C7186;font-weight:600;width:38%}td{font-variant-numeric:tabular-nums}'
+  +'.note{color:#12212F}.foot{margin-top:26px;color:#5C7186;font-size:12.5px}'
+  +'@media print{body{margin:12mm}}'
+  +'</style></head><body>'
+  +'<div class="brand">Kargo</div><h1>'+kargoEsc(title)+'</h1>'
+  +'<div class="date">'+kargoEsc(date)+'</div>'
+  +'<table>'+rows+'</table>'
+  +'<div class="foot">Kargo</div></body></html>';
+ const w=window.open('','_blank');
+ if(w&&w.document){
+  w.document.open();w.document.write(doc);w.document.close();
+  w.focus();setTimeout(()=>{try{w.print()}catch(e){}},300);
+  return true}
+ // Popup blocked: print the same sheet from a hidden iframe instead.
+ try{
+  const f=document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');
+  f.style.cssText='position:fixed;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(f);
+  const d=f.contentWindow.document;
+  d.open();d.write(doc);d.close();
+  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}
+   setTimeout(()=>f.remove(),60000)},300);
+  return true}catch(e){
+  if($('toast'))toast(ar?'المتصفح منع نافذة الطباعة، اسمح بالنوافذ المنبثقة وحاول تاني'
+   :'The browser blocked the print window; allow popups and try again',true);
+  return false}}
+
+// kargoNotifItem(n, statusLabel): one notifications-table row ->
+// {level,title,body} for the bell and alerts panels. admin_message
+// rows carry the admin's exact title/body in meta and must render
+// verbatim (tagged as from kargo admin), never as an order template.
+// statusLabel maps an order status code to the page's wording.
+function kargoNotifItem(n,statusLabel){
+ const m=(n&&n.meta)||{},ar=L==='ar';
+ if(n&&n.kind==='admin_message')
+  return{level:'info',
+   title:(ar?'من إدارة kargo':'From kargo admin')+(m.title?': '+m.title:''),
+   body:String(m.body==null?'':m.body)};
+ if(n&&n.kind==='new_order')
+  return{level:'warn',title:ar?'طلب جديد':'New order',
+   body:(ar?'طلب جديد PO-':'New order PO-')+(m.code_no==null?'':m.code_no)};
+ return{level:m.status==='Delivered'?'ok':'warn',
+  title:ar?'تحديث طلب':'Order update',
+  body:(ar?'طلب PO-':'Order PO-')+(m.code_no==null?'':m.code_no)+
+   (m.status?' '+(ar?'بقى: ':'is now: ')+
+    (statusLabel?statusLabel(m.status):m.status):'')}}
+window.kargoNotifItem=kargoNotifItem;
+
+// kargoNotify(items): bell button + dropdown in .top-actions.
+// items = [{level:'bad'|'warn'|'ok'|'info', text, href?}]. Text is set
+// via textContent (XSS-safe); href is only honoured for same-site
+// relative links. Call again with fresh items to update count and list
+// in place (open/closed state is preserved). Closes on Esc or outside
+// click. Returns the wrapper element, or null if there is no
+// .top-actions on the page. Wording follows the current language (L),
+// so re-call it after a language switch.
+const NOTIFY_ICON={bad:'fa-circle-exclamation',warn:'fa-triangle-exclamation',
+ ok:'fa-circle-check',info:'fa-circle-info'};
+function kargoNotify(items){
+ const bar=document.querySelector('.top-actions');if(!bar)return null;
+ const list=Array.isArray(items)?items:[];
+ let wrap=bar.querySelector('.notify-wrap');
+ if(!wrap){
+  wrap=el('span','notify-wrap');
+  const btn=el('button','btn notify-btn');btn.type='button';
+  btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
+  const icon=el('i','fa-solid fa-bell');icon.setAttribute('aria-hidden','true');
+  btn.append(icon,el('span','notify-count'));
+  const panel=el('div','notify-panel');panel.hidden=true;
+  panel.setAttribute('role','menu');
+  wrap.append(btn,panel);
+  bar.prepend(wrap);
+  const close=()=>{panel.hidden=true;btn.setAttribute('aria-expanded','false')};
+  btn.onclick=e=>{e.stopPropagation();
+   panel.hidden=!panel.hidden;
+   btn.setAttribute('aria-expanded',String(!panel.hidden))};
+  document.addEventListener('click',e=>{if(!wrap.contains(e.target))close()});
+  wrap.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!panel.hidden){close();btn.focus()}});
+ }
+ const ar=L==='ar';
+ const btn=wrap.querySelector('.notify-btn');
+ const panel=wrap.querySelector('.notify-panel');
+ const count=wrap.querySelector('.notify-count');
+ btn.setAttribute('aria-label',ar?'التنبيهات':'Notifications');
+ btn.title=ar?'التنبيهات':'Notifications';
+ count.textContent=list.length>99?'99+':String(list.length);
+ count.hidden=list.length===0;
+ count.className='notify-count'+(list.some(i=>i&&i.level==='bad')?' is-bad'
+  :list.some(i=>i&&i.level==='warn')?' is-warn':'');
+ panel.replaceChildren(el('div','notify-head',ar?'التنبيهات':'Notifications'));
+ if(!list.length){
+  panel.appendChild(el('div','notify-empty',
+   ar?'لا توجد تنبيهات حاليًا':'No notifications right now'));
+ }else{
+  const ul=el('div','notify-list');
+  list.forEach(item=>{
+   if(!item)return;
+   const level=NOTIFY_ICON[item.level]?item.level:'info';
+   const href=typeof item.href==='string'&&/^[\w\-./#?=&%]+$/.test(item.href)
+    &&!item.href.startsWith('//')?item.href:null;
+   const node=el(href?'a':'div','notify-item is-'+level);
+   if(href){node.href=href;node.setAttribute('role','menuitem')}
+   const icon=el('i','fa-solid '+NOTIFY_ICON[level]);
+   icon.setAttribute('aria-hidden','true');
+   const tx=el('span','notify-text');
+   if(item.title){
+    tx.appendChild(el('b','',String(item.title)));
+    const body=item.body==null?item.text:item.body;
+    if(body!=null&&String(body)!=='')
+     tx.appendChild(el('span','notify-body',String(body)));
+   }else tx.textContent=String(item.text==null?'':item.text);
+   node.append(icon,tx);
+   ul.appendChild(node)});
+  panel.appendChild(ul);
+ }
+ return wrap}
+// kargoMySub(sb): the signed-in business's own subscription row
+// (RLS: org_id = auth.uid()), or null when none/unavailable.
+// Returns {status, ends_at, plan:{slug,name_ar,name_en}}.
+async function kargoMySub(sb){
+ try{
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session)return null;
+  const{data,error}=await sb.from('subscriptions')
+   .select('status,starts_at,ends_at,subscription_plans(slug,name_ar,name_en)')
+   .eq('org_id',session.user.id).maybeSingle();
+  if(error||!data)return null;
+  return{status:data.status,starts_at:data.starts_at,ends_at:data.ends_at,
+   plan:data.subscription_plans||null};
+ }catch(e){return null}}
+window.kargoMySub=kargoMySub;
+// kargoSubLabel(sub): bilingual one-line status for plan boxes.
+function kargoSubLabel(sub){
+ const ar=L==='ar';
+ if(!sub)return ar?'لسه مفيش اشتراك مربوط بحسابك — كلّم إدارة kargo للتفعيل.'
+                  :'No subscription linked to your account yet — contact kargo admin to activate.';
+ const name=sub.plan?(ar?sub.plan.name_ar:sub.plan.name_en):'';
+ const ended=sub.ends_at&&new Date(sub.ends_at)<new Date()&&['trial','active'].includes(sub.status);
+ const st=ended?(ar?'انتهى — كلّم إدارة kargo للتجديد':'Ended — contact kargo admin to renew'):({trial:ar?'فترة بداية':'Starter period',active:ar?'ساري':'Active',
+  past_due:ar?'مستحق الدفع':'Past due',expired:ar?'منتهي':'Expired',
+  cancelled:ar?'ملغي':'Cancelled'}[sub.status]||sub.status);
+ let s=(ar?'اشتراكك: ':'Your subscription: ')+(name?name+' · ':'')+st;
+ if(sub.ends_at)s+=(ar?' · ينتهي ':' · ends ')+
+  new Date(sub.ends_at).toLocaleDateString(ar?'ar-EG':'en-GB');
+ return s}
+window.kargoSubLabel=kargoSubLabel;
+window.kargoCsv=kargoCsv;window.kargoPrint=kargoPrint;
+window.kargoNotify=kargoNotify;window.kargoEsc=kargoEsc;
+
+// Installable PWA: register the app-shell service worker (same-origin
+// static assets only; API/auth traffic is never cached — see sw.js).
+if (typeof navigator!=='undefined' && 'serviceWorker' in navigator && typeof location!=='undefined' && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ---- Reliability helpers ----
+// kargoErr(error): friendly bilingual message; never leak raw
+// English/Postgres text to Arabic users. Known cases get specific
+// guidance, everything else a clear retry message.
+function kargoErr(error){
+ const ar=L==='ar';
+ const msg=String((error&&error.message)||error||'');
+ const code=String((error&&error.code)||'');
+ if(!navigator.onLine||/failed to fetch|network|load failed/i.test(msg))
+  return ar?'مفيش اتصال بالإنترنت. راجع النت وحاول تاني.':'No internet connection. Check your connection and try again.';
+ if(code==='PGRST301'||/jwt|token.*expired|session/i.test(msg))
+  return ar?'جلستك انتهت. سجّل دخولك تاني عشان تكمل.':'Your session expired. Sign in again to continue.';
+ if(code==='23505'||/duplicate|unique/i.test(msg))
+  return ar?'العنصر ده موجود بالفعل، جرّب اسم أو قيمة مختلفة.':'This already exists — try a different name or value.';
+ if(code==='23503'||/foreign key/i.test(msg))
+  return ar?'مش قادرين نكمل لأن العنصر مرتبط ببيانات تانية.':'Cannot complete: this item is linked to other data.';
+ if(/permission|rls|policy|not allowed|42501/i.test(msg+code))
+  return ar?'مش مسموح لحسابك يعمل الإجراء ده.':'Your account is not allowed to do this.';
+ if(/invalid login|invalid credentials/i.test(msg))
+  return ar?'الإيميل أو كلمة المرور غلط.':'Email or password is incorrect.';
+ return ar?'حصلت مشكلة غير متوقعة. حاول تاني، ولو استمرت كلّم إدارة kargo.'
+          :'Something went wrong. Try again; if it persists, contact kargo admin.'}
+window.kargoErr=kargoErr;
+
+// kargoBusy(btn, fn): double-submit guard with busy state.
+async function kargoBusy(btn,fn){
+ if(!btn||btn.disabled&&btn.getAttribute('aria-busy')==='true')return;
+ const was=btn.disabled;btn.disabled=true;btn.setAttribute('aria-busy','true');
+ try{return await fn()}finally{btn.disabled=was;btn.removeAttribute('aria-busy')}}
+window.kargoBusy=kargoBusy;
+
+// kargoTyping(): true while the user is editing a field. Background
+// refreshes must not re-render then — rebuilding the tables would wipe
+// the unsaved value and steal focus (admin already guarded this way).
+function kargoTyping(){
+ const a=typeof document!=='undefined'&&document.activeElement;
+ return !!(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))}
+window.kargoTyping=kargoTyping;
+
+// kargoOnReturn(fn): run fn when the user comes back to this dashboard —
+// tab visible again, connection back, or page restored from the
+// back/forward cache (common on phones). The 60s poll alone leaves a
+// returning merchant staring at stale orders/stock; browsers throttle
+// or pause timers in hidden tabs, so the wait can be much longer.
+// Duplicate events (visible + online together) coalesce within 5s.
+function kargoOnReturn(fn){
+ if(typeof window==='undefined'||!window.addEventListener||typeof document==='undefined')return;
+ let last=0;
+ const fire=()=>{if(document.hidden)return;const now=Date.now();
+  if(now-last<5000)return;last=now;try{fn()}catch(e){}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fire()});
+ window.addEventListener('online',fire);
+ window.addEventListener('pageshow',e=>{if(e.persisted)fire()})}
+window.kargoOnReturn=kargoOnReturn;
+
+// Offline banner: clear, bilingual, auto-hides when back online.
+(function(){
+ if(typeof window==='undefined'||!window.addEventListener||typeof document==='undefined')return;
+ let bar=null;
+ function show(){
+  if(bar)return;bar=document.createElement('div');bar.className='offline-bar';
+  bar.setAttribute('role','alert');
+  bar.textContent=L==='ar'?'انت أوفلاين دلوقتي — التغييرات مش هتتحفظ لحد ما النت يرجع.'
+                          :'You are offline — changes will not save until connection returns.';
+  document.body.prepend(bar);
+  document.documentElement.style.setProperty('--offline-h',bar.offsetHeight+'px')}
+ function hide(){if(bar){bar.remove();bar=null;
+   document.documentElement.style.removeProperty('--offline-h');
+  if(typeof toast==='function'&&document.getElementById('toast'))
+   toast(L==='ar'?'النت رجع، تقدر تكمل.':'Back online — you can continue.')}}
+ window.addEventListener('offline',show);
+ window.addEventListener('online',hide);
+ if(typeof navigator!=='undefined'&&!navigator.onLine)
+  document.addEventListener('DOMContentLoaded',show);
+})();
+
+// Press "/" anywhere (outside a field) to jump to the page search.
+document.addEventListener('keydown',e=>{
+ if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey)return;
+ const a=document.activeElement;
+ if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+ const q=document.querySelector('input[type="search"]');
+ if(q){e.preventDefault();q.focus();q.select()}});
+
+// Privacy-safe funnel: local counters only, never sent anywhere.
+window.kargoFunnel=function(step){try{const k='kargo_funnel_local';const o=JSON.parse(localStorage.getItem(k)||'{}');o[step]=(o[step]||0)+1;localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
+
+// ---- Help chat (local assistant; no live Muse link) ----
+// Honest scope: instant answers from kargo help topics on-device.
+// Sending to support/spidy needs the proposed support schema +
+// a server-side reply service (see supabase/proposed_support_chat.sql).
+function kargoHelpAnswer(q){
+ const ar=L==='ar',s=String(q||'').toLowerCase();
+ const has=(...ws)=>ws.some(w=>s.includes(w));
+ if(has('سعر','اشتراك','باقة','price','plan','subscription'))
+  return ar?'الأسعار الحالية بتظهر في صفحة الأسعار من خطط الأدمن مباشرة، والتحصيل خارجي باتفاق مباشر — مفيش بوابة دفع داخل السيستم.':'Current prices are shown on the pricing page directly from admin plans. Collection is off-system by direct agreement; there is no in-system payment gateway.';
+ if(has('هدر','waste'))
+  return ar?'من داشبورد الكافيه، سجل الهدر: اختار المادة والكمية والسبب ووقت الحدوث. وللهدر العادي، حط نسبة لكل مادة خام في المخزون وهتتخصم تلقائيًا مع كل أوردر.':'In the cafe dashboard waste log, pick material, quantity, reason and time. For normal waste, set a % per raw material in stock and it deducts automatically with each order.';
+ if(has('طلب','أوردر','اوردر','order'))
+  return ar?'راجع الطلب المقترح من الاستهلاك، عدّل الكميات، وبعدين ابعته للمورّد. حالة الطلب بتتحدث عندك مع كل تغيير من المورّد.':'Review the suggested order from consumption, adjust quantities, then send it to the supplier. Order status updates here as the supplier changes it.';
+ if(has('مخزون','stock','inventory'))
+  return ar?'المخزون بيقل مع استهلاك الكاشير والوصفات، والتنبيه بيظهر لما المادة تقرب تخلص. راجع أيام التغطية في لوحة الكافيه.':'Stock drops with cashier consumption and recipes, and alerts appear before a material runs out. Check days of cover in the cafe dashboard.';
+ if(has('كاشير','cashier','csv','excel'))
+  return ar?'اربط الكاشير من إعدادات الكافيه، أو جرّب تصدير تقرير Excel/CSV من الكاشير واستيراده. التوكن بيظهر مرة واحدة، احفظه في مكان آمن.':'Connect the cashier from cafe settings, or export an Excel/CSV report from the cashier and import it. The token is shown once; keep it safe.';
+ if(has('دخول','login','كلمة','password'))
+  return ar?'لو نسيت كلمة المرور، استخدم «نسيت كلمة المرور» في صفحة الدخول. لو الحساب لسه مش متفعل، كلّم إدارة kargo.':'Use “Forgot password” on the login page. If your account is not activated yet, contact kargo admin.';
+ return null}
+window.kargoHelpAnswer=kargoHelpAnswer;
+(function(){
+ if(typeof document==='undefined'||typeof window==='undefined')return;
+ const start=()=>{
+  if(!document.body||document.getElementById('kargoHelpBtn'))return;
+  const ar=()=>L==='ar';
+  const btn=document.createElement('button');btn.id='kargoHelpBtn';btn.type='button';
+  btn.className='kargo-help-btn';btn.setAttribute('aria-haspopup','dialog');
+  btn.textContent=ar()?'؟ مساعدة':'? Help';
+  const panel=document.createElement('section');panel.id='kargoHelpPanel';
+  panel.className='kargo-help-panel';panel.hidden=true;
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-label',ar()?'مساعدة kargo':'kargo help');
+  panel.innerHTML='<div class="kargo-help-head"><strong></strong><button type="button" class="kargo-help-close" aria-label="Close">×</button></div><div class="kargo-help-log" aria-live="polite"></div><div class="kargo-help-quick"></div><form class="kargo-help-form"><input type="text" autocomplete="off"><button type="submit"></button></form><p class="kargo-help-note"></p>';
+  document.body.append(btn,panel);
+  const log=panel.querySelector('.kargo-help-log'),input=panel.querySelector('input');
+  const say=(who,text)=>{const d=document.createElement('div');
+   d.className='kargo-help-msg is-'+who;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight};
+  const paint=()=>{panel.querySelector('strong').textContent=ar()?'مساعدة kargo — spidy':'kargo help — spidy';
+   input.placeholder=ar()?'اسأل عن الطلبات، المخزون، الهدر…':'Ask about orders, stock, waste…';
+   panel.querySelector('[type=submit]').textContent=ar()?'ابعت':'Send';
+   panel.querySelector('.kargo-help-note').textContent=ar()?'إجابات فورية داخل السيستم. الرد الحي من spidy هيتفعل بعد اعتماد شات الدعم.':'Instant in-system answers. Live replies from spidy activate after support chat approval.';
+   const quick=panel.querySelector('.kargo-help-quick');quick.innerHTML='';
+   (ar()?['الأسعار','الهدر','الطلبات','المخزون','الكاشير']:['Pricing','Waste','Orders','Stock','Cashier'])
+    .forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;
+     b.onclick=()=>ask(t);quick.appendChild(b)})};
+  let greeted=false;
+  const ask=q=>{q=String(q||'').trim();if(!q)return;say('me',q);
+   const a=kargoHelpAnswer(q);
+   if(a)say('bot',a);
+   else{say('bot',ar()?'مش لاقي إجابة فورية للسؤال ده. انسخ رسالة الدعم دي وابعتها لإدارة kargo:':'No instant answer for that yet. Copy this support message to kargo admin:');
+    const d=document.createElement('div');d.className='kargo-help-msg is-bot';
+    const c=document.createElement('button');c.type='button';
+    c.textContent=ar()?'انسخ رسالة الدعم':'Copy support message';
+    c.onclick=async()=>{try{await navigator.clipboard.writeText(q);
+      c.textContent=ar()?'اتنسخت':'Copied'}catch(e){c.textContent=q}};
+    d.appendChild(c);log.appendChild(d);log.scrollTop=log.scrollHeight}};
+  btn.onclick=()=>{panel.hidden=!panel.hidden;paint();
+   if(!panel.hidden&&!greeted){greeted=true;
+    say('bot',ar()?'أهلًا، أنا مساعد kargo. اسألني عن الطلبات أو المخزون أو الهدر أو الكاشير.':'Hi, I am the kargo assistant. Ask me about orders, stock, waste or the cashier.')}
+   if(!panel.hidden)input.focus()};
+  panel.querySelector('.kargo-help-close').onclick=()=>{panel.hidden=true;btn.focus()};
+  panel.querySelector('form').onsubmit=e=>{e.preventDefault();ask(input.value);input.value=''};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)panel.hidden=true})};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
