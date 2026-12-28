@@ -160,8 +160,8 @@ window.kargoApplyPlans=kargoApplyPlans;
 async function kargoLoadPlans(){
  for(let attempt=0;attempt<2;attempt++){
   try{
-   const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://nsvrjmnhbwrnblzwfdlk.supabase.co');
-   const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_MUzynqnW0_u7sRisuRpolA_XisB0xJM');
+   const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://fetbwhkuwtmplpdsqfct.supabase.co');
+   const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_kpWMOYWWaocZ6AQcBgH95Q_MaO6zpcc');
    const res=await fetch(url+'/rest/v1/subscription_plans?select=slug,name_ar,name_en,price_egp,trial_days,features,is_active&is_active=eq.true',
     {cache:'no-store',headers:{apikey:key,Authorization:'Bearer '+key,'Cache-Control':'no-cache'}});
    if(res.ok){const rows=await res.json();if(kargoApplyPlans(rows))return true}
@@ -181,9 +181,9 @@ window.kargoLoadPlans=kargoLoadPlans;
 // with no generic-to-numbers swap. Fallback stays async + no-number.
 (function(){try{
  const path=location.pathname;
- if(!/(^\/|index\.html|login\.html)$/.test(path))return;
- const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://nsvrjmnhbwrnblzwfdlk.supabase.co');
- const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_MUzynqnW0_u7sRisuRpolA_XisB0xJM');
+ if(!/(^|\/)(index\.html|login\.html)?$/.test(path))return;
+ const url=(typeof SUPABASE_URL!=='undefined'?SUPABASE_URL:'https://fetbwhkuwtmplpdsqfct.supabase.co');
+ const key=(typeof SUPABASE_KEY!=='undefined'?SUPABASE_KEY:'sb_publishable_kpWMOYWWaocZ6AQcBgH95Q_MaO6zpcc');
  const xhr=new XMLHttpRequest();
  xhr.open('GET',url+'/rest/v1/subscription_plans?select=slug,name_ar,name_en,price_egp,trial_days,features,is_active&is_active=eq.true',false);
  xhr.setRequestHeader('apikey',key);xhr.setRequestHeader('Authorization','Bearer '+key);
@@ -192,6 +192,7 @@ window.kargoLoadPlans=kargoLoadPlans;
 }catch(e){}})();
 if(!window.KARGO_PLANS_LIVE)kargoLoadPlans();
 document.addEventListener('DOMContentLoaded',()=>{if(!window.KARGO_PLANS_LIVE)kargoLoadPlans()});
+setTimeout(()=>{if(!window.KARGO_PLANS_LIVE)try{document.dispatchEvent(new CustomEvent('kargo-plan-failed'))}catch(e){}},1500);
 
 // Legal/pricing placeholders: ONE place to edit before launch.
 // entity/email stay clearly marked until Youssef supplies real values.
